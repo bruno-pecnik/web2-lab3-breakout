@@ -8,6 +8,10 @@ const SIRINA_PALICE = 100;
 const VISINA_PALICE = 15;
 const BRZINA_PALICE = 7; // pomak palice u px po frameu dok je strelica stisnuta
 
+// veličina loptice i početna brzina u px po frameu
+const VELICINA_LOPTICE = 10;
+const POCETNA_BRZINA = 4;
+
 // stanje igre može biti "start", "igra", "kraj"
 let stanje = "start";
 
@@ -15,6 +19,16 @@ let stanje = "start";
 const palica = {
   x: canvas.width / 2 - SIRINA_PALICE / 2,
   y: canvas.height - 40 // Y os raste prema dolje 
+};
+
+// objekt loptice, počinje na sredini palice odmah iznad nje
+// dx i dy su pomak po x i y u svakom frameu
+// jednaki pomak po x i y daje kut od 45 stupnjeva, a smjer lijevo ili desno je nasumičan
+const loptica = {
+  x: palica.x + SIRINA_PALICE / 2 - VELICINA_LOPTICE / 2, // na sredini palice
+  y: palica.y - VELICINA_LOPTICE, // sjedi na vrhu palice
+  dx: Math.random() < 0.5 ? -POCETNA_BRZINA : POCETNA_BRZINA, // nasumično lijevo ili desno
+  dy: -POCETNA_BRZINA // minus jer loptica prvo ide prema gore
 };
 
 // zastavice koje pamte je li desna ili lijeva strelica na tipkovnici trenutno stisnuta
@@ -74,6 +88,37 @@ function pomakniPalicu() {
   if (palica.x > canvas.width - SIRINA_PALICE) palica.x = canvas.width - SIRINA_PALICE; // ne preko desnog ruba
 }
 
+// pomiče lopticu i odbija je od rubova i palice
+function pomakniLopticu() {
+  // pomak loptice za jedan korak u trenutnom smjeru
+  loptica.x += loptica.dx;
+  loptica.y += loptica.dy;
+
+  // udarila lijevi zid, ide desno
+  if (loptica.x <= 0) loptica.dx = Math.abs(loptica.dx); 
+
+  // udarila desni zid, ide lijevo
+  if (loptica.x + VELICINA_LOPTICE >= canvas.width) loptica.dx = -Math.abs(loptica.dx); 
+
+  // udarila gornji rub, ide dolje
+  if (loptica.y <= 0) loptica.dy = Math.abs(loptica.dy);
+
+  // udarila palicu
+  if (
+    loptica.dy > 0 && // loptica ide prema dolje 
+    loptica.y + VELICINA_LOPTICE >= palica.y && // dno loptice je došlo do vrha palice
+    loptica.y <= palica.y + VISINA_PALICE && // loptica nije već prošla ispod palice
+    loptica.x + VELICINA_LOPTICE >= palica.x && // loptica nije lijevo od palice
+    loptica.x <= palica.x + SIRINA_PALICE // loptica nije desno od palice
+  ) {
+    loptica.dy = -loptica.dy; // loptica se okrene prema gore
+    loptica.y = palica.y - VELICINA_LOPTICE; // postavimo ju na vrh palice da ne zapne u palici
+  }
+
+  // loptica je pala ispod donjeg ruba, kraj igre
+  if (loptica.y > canvas.height) stanje = "kraj";
+}
+
 // glavna petlja igre, preglednik je poziva oko 60 puta u sekundi
 function petlja() {
   // briše cijeli canvas da se ne vide tragovi prošlog framea
@@ -88,8 +133,12 @@ function petlja() {
     pomakniPalicu();
     // crta palicu sa sjenčanjem, svijetlo sive boje
     nacrtaj3D(palica.x, palica.y, SIRINA_PALICE, VISINA_PALICE, "#ddd");
+    // računa novi položaj loptice i provjerava sudare
+    pomakniLopticu();
+    // crta lopticu sa sjenčanjem, bijele boje
+    nacrtaj3D(loptica.x, loptica.y, VELICINA_LOPTICE, VELICINA_LOPTICE, "white");
   }
-
+  
   // kaže pregledniku da prije idućeg osvježavanja ekrana opet pozove ovu funkciju
   requestAnimationFrame(petlja);
 }
