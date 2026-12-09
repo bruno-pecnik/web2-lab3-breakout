@@ -1,0 +1,12 @@
+body {
+  margin: 0;
+  background: #333;
+}
+
+/* crna pozadina, bijeli rub od 5px kako traži zadatak */
+#igra {
+  display: block;
+  margin: 20px auto;
+  background: black;
+  border: 5px solid white;
+}
