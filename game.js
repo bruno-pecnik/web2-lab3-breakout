@@ -12,6 +12,27 @@ const BRZINA_PALICE = 7; // pomak palice u px po frameu dok je strelica stisnuta
 const VELICINA_LOPTICE = 10;
 const POCETNA_BRZINA = 4;
 
+// broj redaka i stupaca cigli (5 * 10 = 50 cigli)
+const BROJ_REDAKA = 5;
+const BROJ_STUPACA = 10;
+
+// veličina cigle i razmaci između cigli u px
+const SIRINA_CIGLE = 45; 
+const VISINA_CIGLE = 20;
+const RAZMAK_X = 30; // vodoravni razmak
+const RAZMAK_Y = 15; // okomiti razmak
+const ODMAK_LIJEVO = 40; // prazni prostor od lijevog ruba do prve cigle
+const ODMAK_GORE = 60; // prazni prostor od vrha do prvog reda (iznad su bodovi)
+
+// boje redova odozgo prema dolje : smeđa, crvena, ružičasta, zelena, žuta
+const BOJE_REDOVA = [
+  "rgb(153, 51, 0)",
+  "rgb(255, 0, 0)",
+  "rgb(255, 153, 204)",
+  "rgb(0, 255, 0)",
+  "rgb(255, 255, 153)"
+];
+
 // stanje igre može biti "start", "igra", "kraj"
 let stanje = "start";
 
@@ -30,6 +51,26 @@ const loptica = {
   dx: Math.random() < 0.5 ? -POCETNA_BRZINA : POCETNA_BRZINA, // nasumično lijevo ili desno
   dy: -POCETNA_BRZINA // minus jer loptica prvo ide prema gore
 };
+
+// lista svih cigli, svaka pamti svoj položaj, boju i je li cijela
+const cigle = [];
+
+// puni listu cigli, red po red i stupac po stupac
+function napraviCigle() {
+  for (let red = 0; red < BROJ_REDAKA; red++) {
+    for (let stupac = 0; stupac < BROJ_STUPACA; stupac++) {
+      cigle.push({
+        x: ODMAK_LIJEVO + stupac * (SIRINA_CIGLE + RAZMAK_X),
+        y: ODMAK_GORE + red * (VISINA_CIGLE + RAZMAK_Y),
+        boja: BOJE_REDOVA[red],
+        cijela: true
+      });
+    }
+  }
+}
+
+// stvara cigle na početku
+napraviCigle();
 
 // zastavice koje pamte je li desna ili lijeva strelica na tipkovnici trenutno stisnuta
 let lijevo = false;
@@ -52,6 +93,13 @@ function nacrtaj3D(x, y, w, h, boja) {
   ctx.fillStyle = "rgba(0, 0, 0, 0.5)"; // postavljamo boju olovke za rub dolje i desno
   ctx.fillRect(x, y + h - 2, w, 2); // donja crta 
   ctx.fillRect(x + w - 2, y, 2, h); // desna crta 
+}
+
+// crta sve cigle koje još nisu razbijene
+function nacrtajCigle() {
+  for (const cigla of cigle) {
+    if (cigla.cijela) nacrtaj3D(cigla.x, cigla.y, SIRINA_CIGLE, VISINA_CIGLE, cigla.boja);
+  }
 }
 
 // crta početni ekran s naslovom BREAKOUT i uputama ispod njega
@@ -137,6 +185,8 @@ function petlja() {
     pomakniLopticu();
     // crta lopticu sa sjenčanjem, bijele boje
     nacrtaj3D(loptica.x, loptica.y, VELICINA_LOPTICE, VELICINA_LOPTICE, "white");
+    // crta cigle
+    nacrtajCigle();
   }
   
   // kaže pregledniku da prije idućeg osvježavanja ekrana opet pozove ovu funkciju
