@@ -24,6 +24,10 @@ const RAZMAK_Y = 15; // okomiti razmak
 const ODMAK_LIJEVO = 40; // prazni prostor od lijevog ruba do prve cigle
 const ODMAK_GORE = 60; // prazni prostor od vrha do prvog reda (iznad su bodovi)
 
+// koliko se loptica ubrza kad udari u kut cigle i najveća dopuštena brzina
+const UBRZANJE = 1.1;
+const MAX_BRZINA = 8;
+
 // boje redova odozgo prema dolje : smeđa, crvena, ružičasta, zelena, žuta
 const BOJE_REDOVA = [
   "rgb(153, 51, 0)",
@@ -136,6 +140,52 @@ function pomakniPalicu() {
   if (palica.x > canvas.width - SIRINA_PALICE) palica.x = canvas.width - SIRINA_PALICE; // ne preko desnog ruba
 }
 
+// provjerava je li loptica udarila u neku ciglu, uništava tu ciglu i odbija lopticu
+function sudarSCiglama() {
+  for (const cigla of cigle) {
+    if (!cigla.cijela) continue; // razbijene preskačemo
+
+    // preklapaju li se loptica i cigla
+    const dodir =
+      loptica.x + VELICINA_LOPTICE >= cigla.x && // nije lijevo od cigle
+      loptica.x <= cigla.x + SIRINA_CIGLE && // nije desno od cigle
+      loptica.y + VELICINA_LOPTICE >= cigla.y && // nije iznad cigle
+      loptica.y <= cigla.y + VISINA_CIGLE; // nije ispod cigle
+
+    if (!dodir) continue;
+
+    cigla.cijela = false; // cigla nestaje
+
+    // gdje je loptica bila u prošlom frameu prije udarca
+    const prosliX = loptica.x - loptica.dx;
+    const prosliY = loptica.y - loptica.dy;
+
+    // je li prije bila ispod ili iznad cigle (onda je udarila gornju ili donju stranu)
+    const biloVodoravnoPreklapanje =
+      prosliX + VELICINA_LOPTICE > cigla.x && prosliX < cigla.x + SIRINA_CIGLE;
+    // je li prije bila lijevo ili desno od cigle (onda je udarila bočnu stranu)
+    const biloOkomitoPreklapanje =
+      prosliY + VELICINA_LOPTICE > cigla.y && prosliY < cigla.y + VISINA_CIGLE;
+
+    // minus okrene smjer, pa je dovoljno znati koju os okrećemo, ne točnu stranu
+    if (biloVodoravnoPreklapanje) {
+      loptica.dy = -loptica.dy; // udarila gornju ili donju stranu
+    } else if (biloOkomitoPreklapanje) {
+      loptica.dx = -loptica.dx; // udarila lijevu ili desnu stranu
+    } else {
+      // udarila u kut, okreće oba smjera pa se vraća natrag istim putem i ubrzava
+      loptica.dx = -loptica.dx;
+      loptica.dy = -loptica.dy;
+      if (Math.abs(loptica.dx) < MAX_BRZINA) {
+        loptica.dx *= UBRZANJE;
+        loptica.dy *= UBRZANJE;
+      }
+    }
+
+    break; // u jednom frameu razbijamo najviše jednu ciglu
+  }
+}
+
 // pomiče lopticu i odbija je od rubova i palice
 function pomakniLopticu() {
   // pomak loptice za jedan korak u trenutnom smjeru
@@ -183,6 +233,8 @@ function petlja() {
     nacrtaj3D(palica.x, palica.y, SIRINA_PALICE, VISINA_PALICE, "#ddd");
     // računa novi položaj loptice i provjerava sudare
     pomakniLopticu();
+    // provjerava sudar loptice s ciglama
+    sudarSCiglama();
     // crta lopticu sa sjenčanjem, bijele boje
     nacrtaj3D(loptica.x, loptica.y, VELICINA_LOPTICE, VELICINA_LOPTICE, "white");
     // crta cigle
