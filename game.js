@@ -40,6 +40,12 @@ const BOJE_REDOVA = [
 // stanje igre može biti "start", "igra", "kraj"
 let stanje = "start";
 
+// trenutni broj bodova, 1 razbijena cigla je 1 bod
+let bodovi = 0;
+
+// najbolji rezultat čitamo iz localStorage, ako ga još nema počinje od 0
+let najbolji = Number(localStorage.getItem("najboljiRezultat")) || 0;
+
 // objekt palice koji pamti njezin položaj, počinje na sredini 40px iznad dna
 const palica = {
   x: canvas.width / 2 - SIRINA_PALICE / 2,
@@ -106,6 +112,21 @@ function nacrtajCigle() {
   }
 }
 
+// ispisuje trenutne bodove gore lijevo i najbolji rezultat gore desno
+function nacrtajBodove() {
+  ctx.fillStyle = "white";
+  ctx.font = "16px Helvetica, Verdana";
+  ctx.textBaseline = "top"; // y je vrh teksta pa jetekst 20px od gornjeg ruba
+
+  // trenutni bodovi, 20px od lijevog ruba
+  ctx.textAlign = "left";
+  ctx.fillText("Score: " + bodovi, 20, 20);
+
+  // najbolji rezultat, 100px od desnog ruba
+  ctx.textAlign = "right";
+  ctx.fillText("Best: " + najbolji, canvas.width - 100, 20);
+}
+
 // crta početni ekran s naslovom BREAKOUT i uputama ispod njega
 function nacrtajPocetniEkran() {
   // centar canvasa
@@ -156,6 +177,14 @@ function sudarSCiglama() {
 
     cigla.cijela = false; // cigla nestaje
 
+    bodovi++; // svaka razbijena cigla donosi 1 bod
+
+    // ako je to novi najbolji rezultat, spremamo ga u localStorage
+    if (bodovi > najbolji) {
+      najbolji = bodovi;
+      localStorage.setItem("najboljiRezultat", najbolji);
+    }
+
     // gdje je loptica bila u prošlom frameu prije udarca
     const prosliX = loptica.x - loptica.dx;
     const prosliY = loptica.y - loptica.dy;
@@ -176,6 +205,7 @@ function sudarSCiglama() {
       // udarila u kut, okreće oba smjera pa se vraća natrag istim putem i ubrzava
       loptica.dx = -loptica.dx;
       loptica.dy = -loptica.dy;
+      // ubrzava lopticu, ali samo dok ne dosegne najveću brzinu
       if (Math.abs(loptica.dx) < MAX_BRZINA) {
         loptica.dx *= UBRZANJE;
         loptica.dy *= UBRZANJE;
@@ -239,6 +269,8 @@ function petlja() {
     nacrtaj3D(loptica.x, loptica.y, VELICINA_LOPTICE, VELICINA_LOPTICE, "white");
     // crta cigle
     nacrtajCigle();
+    // ispisuje bodove i najbolji rezultat
+    nacrtajBodove();
   }
   
   // kaže pregledniku da prije idućeg osvježavanja ekrana opet pozove ovu funkciju
