@@ -16,6 +16,9 @@ const POCETNA_BRZINA = 4;
 const BROJ_REDAKA = 5;
 const BROJ_STUPACA = 10;
 
+// ukupan broj cigli, kad se sve razbiju igrač je pobijedio
+const BROJ_CIGLI = BROJ_REDAKA * BROJ_STUPACA;
+
 // veličina cigle i razmaci između cigli u px
 const SIRINA_CIGLE = 45; 
 const VISINA_CIGLE = 20;
@@ -45,6 +48,9 @@ let bodovi = 0;
 
 // najbolji rezultat čitamo iz localStorage, ako ga još nema počinje od 0
 let najbolji = Number(localStorage.getItem("najboljiRezultat")) || 0;
+
+// poruka koja se ispisuje na kraju igre, "GAME OVER" ili "YOU WIN!"
+let poruka = "";
 
 // objekt palice koji pamti njezin položaj, počinje na sredini 40px iznad dna
 const palica = {
@@ -151,6 +157,18 @@ function nacrtajPocetniEkran() {
   ctx.fillText("Press SPACE to begin", sredinaX, uputaY); // napiše uputu ispod naslova
 }
 
+// ispisuje poruku kraja igre na sredinu canvasa, žuto, bold, veličine 40
+function nacrtajKraj() {
+  ctx.fillStyle = "yellow"; // žuta boja teksta
+  ctx.font = "bold 40px Helvetica, Verdana";
+  ctx.textAlign = "center"; // vodoravno centriranje
+  ctx.textBaseline = "alphabetic"; // slova iznad Y linije
+
+  // okomito centriranje
+  const visina = ctx.measureText(poruka).actualBoundingBoxAscent; // visina slova poruke
+  ctx.fillText(poruka, canvas.width / 2, canvas.height / 2 + visina / 2); // Y linija pola visine ispod sredine, pa je poruka točno na sredini
+}
+
 // pomiče palicu ovisno o stisnutim tipkama i ne pušta je izvan canvasa
 function pomakniPalicu() {
   if (lijevo) palica.x -= BRZINA_PALICE; 
@@ -183,6 +201,12 @@ function sudarSCiglama() {
     if (bodovi > najbolji) {
       najbolji = bodovi;
       localStorage.setItem("najboljiRezultat", najbolji);
+    }
+
+    // sve cigle su razbijene, igrač je pobijedio
+    if (bodovi === BROJ_CIGLI) {
+      stanje = "kraj";
+      poruka = "YOU WIN!";
     }
 
     // gdje je loptica bila u prošlom frameu prije udarca
@@ -244,7 +268,10 @@ function pomakniLopticu() {
   }
 
   // loptica je pala ispod donjeg ruba, kraj igre
-  if (loptica.y > canvas.height) stanje = "kraj";
+  if (loptica.y > canvas.height) {
+    stanje = "kraj";
+    poruka = "GAME OVER";
+  }
 }
 
 // glavna petlja igre, preglednik je poziva oko 60 puta u sekundi
@@ -271,6 +298,13 @@ function petlja() {
     nacrtajCigle();
     // ispisuje bodove i najbolji rezultat
     nacrtajBodove();
+  } else if (stanje === "kraj") {
+    // na kraju ostavljamo vidljive cigle, palicu i bodove
+    nacrtajCigle(); // cigle koje su ostale
+    nacrtaj3D(palica.x, palica.y, SIRINA_PALICE, VISINA_PALICE, "#ddd"); // palica
+    nacrtajBodove(); // konačni bodovi i najbolji rezultat
+    // preko toga ispisuje "GAME OVER" ili "YOU WIN!"
+    nacrtajKraj();
   }
   
   // kaže pregledniku da prije idućeg osvježavanja ekrana opet pozove ovu funkciju
