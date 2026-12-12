@@ -27,7 +27,7 @@ const RAZMAK_Y = 15; // okomiti razmak
 const ODMAK_LIJEVO = 40; // prazni prostor od lijevog ruba do prve cigle
 const ODMAK_GORE = 60; // prazni prostor od vrha do prvog reda (iznad su bodovi)
 
-// koliko se loptica ubrza kad udari u kut cigle i najveća dopuštena brzina
+// koliko se loptica ubrza i najveća dopuštena brzina
 const UBRZANJE = 1.1;
 const MAX_BRZINA = 8;
 
@@ -51,6 +51,9 @@ let najbolji = Number(localStorage.getItem("najboljiRezultat")) || 0;
 
 // poruka koja se ispisuje na kraju igre, "GAME OVER" ili "YOU WIN!"
 let poruka = "";
+
+// do prvog udarca u ciglu loptica ide konstantnom brzinom, nakon toga se ubrza
+let prviUdarac = true;
 
 // objekt palice koji pamti njezin položaj, počinje na sredini 40px iznad dna
 const palica = {
@@ -114,7 +117,7 @@ function nacrtaj3D(x, y, w, h, boja) {
 // crta sve cigle koje još nisu razbijene
 function nacrtajCigle() {
   for (const cigla of cigle) {
-    if (cigla.cijela) nacrtaj3D(cigla.x, cigla.y, SIRINA_CIGLE, VISINA_CIGLE, cigla.boja);
+    if (cigla.cijela) nacrtaj3D(cigla.x, cigla.y, SIRINA_CIGLE, VISINA_CIGLE, cigla.boja); // crta samo cijele cigle
   }
 }
 
@@ -236,6 +239,13 @@ function sudarSCiglama() {
       }
     }
 
+    // prvi udarac u neku ciglu, loptica se ubrza
+    if (prviUdarac) {
+      loptica.dx *= UBRZANJE;
+      loptica.dy *= UBRZANJE;
+      prviUdarac = false;
+    }
+
     break; // u jednom frameu razbijamo najviše jednu ciglu
   }
 }
@@ -281,8 +291,10 @@ function petlja() {
 
   // ovisno o stanju igre ...
   if (stanje === "start") {
-    // prije starta prikazuje samo naslov i uputu
+    // prije starta prikazuje naslov i uputu
     nacrtajPocetniEkran();
+    // bodovi i najbolji rezultat vidljivi i na početku
+    nacrtajBodove();
   } else if (stanje === "igra") { 
     // računa novi položaj palice prema stisnutim tipkama
     pomakniPalicu();
